@@ -1,7 +1,9 @@
+import { useEffect } from 'react'
 import { useQuery } from 'react-query'
 import { useNavigate } from 'react-router-dom'
-import { pointsApi, walletApi } from '@/lib/api'
-import { fmtDate, fmtCents, fmtPoints } from '@/lib/utils'
+import { pointsApi } from '@/lib/api'
+import { useAuth } from '@/context/AuthContext'
+import { fmtDate, fmtKobo, fmtPoints, extractList } from '@/lib/utils'
 import PageHeader from '@/components/PageHeader'
 import StatCard from '@/components/StatCard'
 import Badge from '@/components/Badge'
@@ -9,9 +11,10 @@ import EmptyState from '@/components/EmptyState'
 
 export default function Dashboard() {
   const navigate = useNavigate()
+  const { pointsBalance, user, refreshWalletBalance } = useAuth()
 
-  const { data: pointsBal } = useQuery('points-balance', pointsApi.balance)
-  const { data: walletBal } = useQuery('wallet-balance', walletApi.balance)
+  useEffect(() => { refreshWalletBalance() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const { data: recentPts } = useQuery(['points-history', { limit: 5, offset: 0 }],
     () => pointsApi.history({ limit: 5, offset: 0 }))
 
@@ -22,12 +25,12 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
         <StatCard
           label="Points Balance"
-          value={fmtPoints(pointsBal?.balance)}
+          value={fmtPoints(pointsBalance)}
           sub="Available to redeem"
         />
         <StatCard
           label="Wallet Balance"
-          value={fmtCents(walletBal?.balance)}
+          value={fmtKobo(user?.wallet_balance)}
           sub="Total credited"
         />
         <StatCard
@@ -54,7 +57,8 @@ export default function Dashboard() {
               </tr>
             </thead>
             <tbody>
-              {recentPts?.entries?.length ? recentPts.entries.map(e => (
+              {extractList(recentPts, 'entries').length
+                ? extractList(recentPts, 'entries').map(e => (
                 <tr key={e.id} className="table-tr">
                   <td className="table-td">{fmtDate(e.created_at)}</td>
                   <td className="table-td"><Badge variant={e.type} /></td>

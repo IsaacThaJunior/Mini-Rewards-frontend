@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from 'react-query'
 import toast from 'react-hot-toast'
-import { redemptionsApi, pointsApi } from '@/lib/api'
-import { fmtDate, fmtCents } from '@/lib/utils'
+import { redemptionsApi } from '@/lib/api'
+import { useAuth } from '@/context/AuthContext'
+import { fmtDate, fmtKobo, extractList } from '@/lib/utils'
 import { usePagination } from '@/hooks/usePagination'
 import PageHeader from '@/components/PageHeader'
 import Badge from '@/components/Badge'
@@ -12,9 +13,9 @@ import EmptyState from '@/components/EmptyState'
 export default function RedemptionsPage() {
   const [points, setPoints] = useState('')
   const { offset, next, prev, limit } = usePagination()
+  const { pointsBalance, refreshPointsBalance } = useAuth()
   const qc = useQueryClient()
 
-  const { data: balance } = useQuery('points-balance', pointsApi.balance)
   const { data, isLoading } = useQuery(
     ['redemptions', { limit, offset }],
     () => redemptionsApi.list({ limit, offset }),
@@ -28,20 +29,25 @@ export default function RedemptionsPage() {
         toast.success('Redemption submitted!')
         setPoints('')
         qc.invalidateQueries('redemptions')
-        qc.invalidateQueries('points-balance')
+        refreshPointsBalance()
       },
-      onError: (err) => toast.error(typeof err === 'string' ? err : 'Redemption failed'),
+      onError: (err) => toast.error(err.message || 'Redemption failed'),
     }
   )
 
+  const MIN_REDEEM = 1_000
+  const MAX_REDEEM = 50_000
+
   const handleRedeem = () => {
     const pts = parseInt(points)
-    if (!pts || pts < 1) return toast.error('Enter a valid number of points')
-    if (pts > (balance?.balance ?? 0)) return toast.error('Insufficient points')
+    if (!pts || pts < 1)       return toast.error('Enter a valid number of points')
+    if (pts < MIN_REDEEM)      return toast.error(`Minimum redemption is ${MIN_REDEEM.toLocaleString()} points`)
+    if (pts > MAX_REDEEM)      return toast.error(`Maximum redemption is ${MAX_REDEEM.toLocaleString()} points`)
+    if (pointsBalance !== null && pts > pointsBalance) return toast.error('Insufficient points')
     redeemMutation.mutate(pts)
   }
 
-  const requests = data?.requests ?? []
+  const requests = extractList(data, 'requests')
 
   return (
     <div className="p-10 max-w-4xl">
@@ -59,9 +65,17 @@ export default function RedemptionsPage() {
               <input
                 type="number"
                 value={points}
-                onChange={e => setPoints(e.target.value)}
-                placeholder="e.g. 500"
-                min="1"
+                onChange={e => {
+                  const raw = e.target.value
+                  if (raw === '') { setPoints(''); return }
+                  const n = parseInt(raw, 10)
+                  if (isNaN(n)) return
+                  if (n > MAX_REDEEM) return          // block typing past max
+                  setPoints(String(n))
+                }}
+                placeholder="1,000 – 50,000"
+                min={MIN_REDEEM}
+                max={MAX_REDEEM}
                 onKeyDown={e => e.key === 'Enter' && handleRedeem()}
               />
             </div>
@@ -73,11 +87,17 @@ export default function RedemptionsPage() {
               {redeemMutation.isLoading ? 'Submitting…' : 'Redeem →'}
             </button>
           </div>
-          <p className="text-xs text-muted mt-2">
-            Available:{' '}
-            <span className="font-mono text-accent">
-              {balance?.balance?.toLocaleString() ?? '—'} pts
+          <p className="text-xs text-muted mt-2 flex items-center gap-3">
+            <span>
+              Available:{' '}
+              <span className="font-mono text-accent">
+                {pointsBalance !== null ? pointsBalance.toLocaleString() : '—'} pts
+              </span>
             </span>
+            <span className="text-border">|</span>
+            <span>Min <span className="font-mono text-text-secondary">1,000</span></span>
+            <span className="text-border">|</span>
+            <span>Max <span className="font-mono text-text-secondary">50,000</span></span>
           </p>
         </div>
       </div>
@@ -102,7 +122,7 @@ export default function RedemptionsPage() {
                 <tr key={r.id} className="table-tr">
                   <td className="table-td">{fmtDate(r.created_at)}</td>
                   <td className="table-td font-mono text-xs">{r.points_used.toLocaleString()}</td>
-                  <td className="table-td font-mono text-xs text-success">+{fmtCents(r.amount_credited)}</td>
+                  <td className="table-td font-mono text-xs text-success">+{fmtKobo(r.amount_credited)}</td>
                   <td className="table-td"><Badge variant={r.status} /></td>
                 </tr>
               )) : (
@@ -111,7 +131,7 @@ export default function RedemptionsPage() {
             </tbody>
           </table>
         </div>
-        <Pagination offset={offset} total={requests.length + offset + (requests.length === limit ? 1 : 0)} onPrev={prev} onNext={() => next(999999)} />
+        <Pagination offset={offset} total={data?.meta?.total ?? 0} onPrev={prev} onNext={() => next(data?.meta?.total ?? 0)} />
       </div>
     </div>
   )

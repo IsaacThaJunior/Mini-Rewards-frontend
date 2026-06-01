@@ -1,6 +1,7 @@
 import { useQuery } from 'react-query'
 import { pointsApi } from '@/lib/api'
-import { fmtDate, fmtPoints } from '@/lib/utils'
+import { useAuth } from '@/context/AuthContext'
+import { fmtDate, fmtPoints, extractList } from '@/lib/utils'
 import { usePagination } from '@/hooks/usePagination'
 import PageHeader from '@/components/PageHeader'
 import Badge from '@/components/Badge'
@@ -9,15 +10,15 @@ import EmptyState from '@/components/EmptyState'
 
 export default function PointsHistory() {
   const { offset, next, prev, limit } = usePagination()
+  const { pointsBalance } = useAuth()
 
-  const { data: balance } = useQuery('points-balance', pointsApi.balance)
   const { data, isLoading } = useQuery(
     ['points-history', { limit, offset }],
     () => pointsApi.history({ limit, offset }),
     { keepPreviousData: true }
   )
 
-  const entries = data?.entries ?? []
+  const entries = extractList(data, 'entries')
 
   return (
     <div className="p-10 max-w-5xl">
@@ -26,7 +27,7 @@ export default function PointsHistory() {
       <div className="card">
         <div className="card-header">
           <span className="card-title">Ledger</span>
-          <span className="font-mono text-accent text-sm">{fmtPoints(balance?.balance)}</span>
+          <span className="font-mono text-accent text-sm">{fmtPoints(pointsBalance)}</span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -58,7 +59,7 @@ export default function PointsHistory() {
             </tbody>
           </table>
         </div>
-        <Pagination offset={offset} total={entries.length + offset + (entries.length === limit ? 1 : 0)} onPrev={prev} onNext={() => next(999999)} />
+        <Pagination offset={offset} total={data?.meta?.total ?? 0} onPrev={prev} onNext={() => next(data?.meta?.total ?? 0)} />
       </div>
     </div>
   )

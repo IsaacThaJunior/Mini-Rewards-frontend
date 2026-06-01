@@ -28,7 +28,7 @@ export default function AuthPage() {
       await login(email, password)
       navigate('/dashboard')
     } catch (err) {
-      setError(typeof err === 'string' ? err : 'Invalid credentials')
+      setError(err.status === 401 ? 'Invalid credentials' : (err.message || 'Sign in failed'))
     } finally {
       setLoading(false)
     }
@@ -44,7 +44,7 @@ export default function AuthPage() {
       navigate('/dashboard')
       toast.success('Account created!')
     } catch (err) {
-      setError(typeof err === 'string' ? err : 'Registration failed')
+      setError(err.status === 409 ? 'Email already registered' : (err.message || 'Registration failed'))
     } finally {
       setLoading(false)
     }

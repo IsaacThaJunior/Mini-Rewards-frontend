@@ -1,6 +1,8 @@
+import { useEffect } from 'react'
 import { useQuery } from 'react-query'
 import { walletApi } from '@/lib/api'
-import { fmtDate, fmtCents } from '@/lib/utils'
+import { useAuth } from '@/context/AuthContext'
+import { fmtDate, fmtKobo, extractList } from '@/lib/utils'
 import { usePagination } from '@/hooks/usePagination'
 import PageHeader from '@/components/PageHeader'
 import StatCard from '@/components/StatCard'
@@ -10,22 +12,24 @@ import EmptyState from '@/components/EmptyState'
 
 export default function WalletPage() {
   const { offset, next, prev, limit } = usePagination()
+  const { user, refreshWalletBalance } = useAuth()
 
-  const { data: balance } = useQuery('wallet-balance', walletApi.balance)
+  useEffect(() => { refreshWalletBalance() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const { data, isLoading } = useQuery(
     ['wallet-history', { limit, offset }],
     () => walletApi.history({ limit, offset }),
     { keepPreviousData: true }
   )
 
-  const txns = data?.transactions ?? []
+  const txns = extractList(data, 'transactions')
 
   return (
     <div className="p-10 max-w-5xl">
       <PageHeader title="Wallet" subtitle="Your cash balance and transactions" />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-        <StatCard label="Wallet Balance" value={fmtCents(balance?.balance)} sub="Available balance" />
+        <StatCard label="Wallet Balance" value={fmtKobo(user?.wallet_balance)} sub="Available balance" />
       </div>
 
       <div className="card">
@@ -49,7 +53,7 @@ export default function WalletPage() {
                   <td className="table-td">{fmtDate(t.created_at)}</td>
                   <td className="table-td"><Badge variant={t.type} /></td>
                   <td className={`table-td font-mono text-xs ${t.type === 'credit' ? 'text-success' : 'text-danger'}`}>
-                    {t.type === 'credit' ? '+' : '-'}{fmtCents(t.amount)}
+                    {t.type === 'credit' ? '+' : '-'}{fmtKobo(t.amount)}
                   </td>
                   <td className="table-td"><Badge variant={t.status} /></td>
                   <td className="table-td font-mono text-xs">{t.reference}</td>
@@ -60,7 +64,7 @@ export default function WalletPage() {
             </tbody>
           </table>
         </div>
-        <Pagination offset={offset} total={txns.length + offset + (txns.length === limit ? 1 : 0)} onPrev={prev} onNext={() => next(999999)} />
+        <Pagination offset={offset} total={data?.meta?.total ?? 0} onPrev={prev} onNext={() => next(data?.meta?.total ?? 0)} />
       </div>
     </div>
   )

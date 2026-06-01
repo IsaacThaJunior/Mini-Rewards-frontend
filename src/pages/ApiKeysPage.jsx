@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from 'react-query'
 import toast from 'react-hot-toast'
 import { keysApi } from '@/lib/api'
-import { fmtDate } from '@/lib/utils'
+import { fmtDate, extractList } from '@/lib/utils'
 import PageHeader from '@/components/PageHeader'
 import Badge from '@/components/Badge'
 import Modal from '@/components/Modal'
@@ -20,10 +20,10 @@ export default function ApiKeysPage() {
 
   const createMutation = useMutation(keysApi.create, {
     onSuccess: (data) => {
-      setNewKey(data.api_key)
+      setNewKey(data.data?.api_key ?? data.api_key)
       qc.invalidateQueries('api-keys')
     },
-    onError: (err) => toast.error(typeof err === 'string' ? err : 'Failed to create key'),
+    onError: (err) => toast.error(err.message || 'Failed to create key'),
   })
 
   const deleteMutation = useMutation(keysApi.delete, {
@@ -50,7 +50,7 @@ export default function ApiKeysPage() {
     setCopied(false)
   }
 
-  const keys = data?.keys ?? []
+  const keys = extractList(data, 'keys')
 
   return (
     <div className="p-10 max-w-4xl">

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from 'react-query'
 import toast from 'react-hot-toast'
 import { adminApi } from '@/lib/api'
-import { fmtDate, fmtCents } from '@/lib/utils'
+import { fmtDate, fmtKobo, extractList } from '@/lib/utils'
 import { usePagination } from '@/hooks/usePagination'
 import PageHeader from '@/components/PageHeader'
 import Badge from '@/components/Badge'
@@ -31,8 +31,8 @@ export default function AdminRedemptions() {
     }
   )
 
-  const requests = data?.requests ?? []
-  const total    = data?.total ?? 0
+  const requests = extractList(data, 'redemptions')
+  const total    = data?.meta?.total ?? 0
 
   return (
     <div className="p-10 max-w-5xl">
@@ -72,7 +72,7 @@ export default function AdminRedemptions() {
                   <td className="table-td">{fmtDate(r.created_at)}</td>
                   <td className="table-td font-mono text-xs">{r.user_id.slice(0, 8)}…</td>
                   <td className="table-td font-mono text-xs">{r.points_used.toLocaleString()}</td>
-                  <td className="table-td font-mono text-xs text-success">+{fmtCents(r.amount_credited)}</td>
+                  <td className="table-td font-mono text-xs text-success">+{fmtKobo(r.amount_credited)}</td>
                   <td className="table-td"><Badge variant={r.status} /></td>
                   <td className="table-td">
                     {r.status === 'pending' ? (

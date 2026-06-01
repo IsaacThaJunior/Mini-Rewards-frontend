@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import {
   LayoutDashboard, Sparkles, Wallet, RotateCcw,
-  KeyRound, Users, ClipboardList, BarChart3, ScrollText, LogOut,
+  KeyRound, ShieldAlert, LogOut,
 } from 'lucide-react'
 
 const NavItem = ({ to, icon: Icon, label }) => (
@@ -16,7 +16,7 @@ const NavItem = ({ to, icon: Icon, label }) => (
 )
 
 export default function Sidebar() {
-  const { user, logout, isAdmin, isSuperadmin } = useAuth()
+  const { user, logout, isAdmin } = useAuth()
   const navigate = useNavigate()
 
   const handleLogout = () => {
@@ -36,23 +36,21 @@ export default function Sidebar() {
         </SidebarSection>
 
         <SidebarSection label="Account">
-          <NavItem to="/points"      icon={Sparkles}       label="Points History" />
-          <NavItem to="/wallet"      icon={Wallet}         label="Wallet" />
-          <NavItem to="/redemptions" icon={RotateCcw}      label="Redemptions" />
-          <NavItem to="/keys"        icon={KeyRound}       label="API Keys" />
+          <NavItem to="/points"      icon={Sparkles}  label="Points History" />
+          <NavItem to="/wallet"      icon={Wallet}    label="Wallet" />
+          <NavItem to="/redemptions" icon={RotateCcw} label="Redemptions" />
+          <NavItem to="/keys"        icon={KeyRound}  label="API Keys" />
         </SidebarSection>
 
         {isAdmin && (
-          <SidebarSection label="Admin">
-            <NavItem to="/admin/users"       icon={Users}         label="Users" />
-            <NavItem to="/admin/redemptions" icon={ClipboardList} label="Redemptions Queue" />
-          </SidebarSection>
-        )}
-
-        {isSuperadmin && (
-          <SidebarSection label="Superadmin">
-            <NavItem to="/admin/stats" icon={BarChart3}  label="System Stats" />
-            <NavItem to="/admin/audit" icon={ScrollText} label="Audit Logs" />
+          <SidebarSection label="System">
+            <NavLink
+              to="/admin/users"
+              className="nav-item text-amber-400/70 hover:text-amber-300 hover:bg-amber-500/5"
+            >
+              <ShieldAlert size={15} className="flex-shrink-0" />
+              Admin Console
+            </NavLink>
           </SidebarSection>
         )}
       </nav>

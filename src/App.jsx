@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/context/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import AppLayout from "@/components/AppLayout";
+import AdminLayout from "@/components/AdminLayout";
 
 import AuthPage from "@/pages/AuthPage";
 import Dashboard from "@/pages/Dashboard";
@@ -20,6 +21,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<AuthPage />} />
 
+        {/* ── User section ──────────────────────────────────── */}
         <Route
           element={
             <ProtectedRoute>
@@ -28,28 +30,23 @@ export default function App() {
           }
         >
           <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/points" element={<PointsHistory />} />
-          <Route path="/wallet" element={<WalletPage />} />
+          <Route path="/dashboard"   element={<Dashboard />} />
+          <Route path="/points"      element={<PointsHistory />} />
+          <Route path="/wallet"      element={<WalletPage />} />
           <Route path="/redemptions" element={<RedemptionsPage />} />
-          <Route path="/keys" element={<ApiKeysPage />} />
+          <Route path="/keys"        element={<ApiKeysPage />} />
+        </Route>
 
-          <Route
-            path="/admin/users"
-            element={
-              <ProtectedRoute requireAdmin>
-                <AdminUsers />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/redemptions"
-            element={
-              <ProtectedRoute requireAdmin>
-                <AdminRedemptions />
-              </ProtectedRoute>
-            }
-          />
+        {/* ── Admin section — completely separate shell ─────── */}
+        <Route
+          element={
+            <ProtectedRoute requireAdmin>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/admin/users"       element={<AdminUsers />} />
+          <Route path="/admin/redemptions" element={<AdminRedemptions />} />
           <Route
             path="/admin/stats"
             element={

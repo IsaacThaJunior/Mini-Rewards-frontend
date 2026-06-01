@@ -15,11 +15,11 @@ export default function SystemStats() {
         <p className="text-muted text-sm">Loading…</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <StatCard label="Total Users"          value={data?.total_users?.toLocaleString()} />
-          <StatCard label="Points Issued"        value={data?.total_points_issued?.toLocaleString()} />
-          <StatCard label="Points Redeemed"      value={data?.total_points_redeemed?.toLocaleString()} />
-          <StatCard label="Total Wallet Balance" value={fmtCents(data?.total_wallet_balance)} />
-          <StatCard label="Pending Redemptions"  value={data?.pending_redemptions} />
+          <StatCard label="Total Users"          value={data?.data?.total_users?.toLocaleString()} />
+          <StatCard label="Points Issued"        value={data?.data?.total_points_issued?.toLocaleString()} />
+          <StatCard label="Points Redeemed"      value={data?.data?.total_points_redeemed?.toLocaleString()} />
+          <StatCard label="Total Wallet Balance" value={fmtCents(data?.data?.total_wallet_balance)} />
+          <StatCard label="Pending Redemptions"  value={data?.data?.pending_redemptions} />
         </div>
       )}
     </div>
